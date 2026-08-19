@@ -1,0 +1,77 @@
+# Posterior Probability using Bayesian Network
+# Scenario: Computer Server Failure Detection
+
+
+from pgmpy.models import DiscreteBayesianNetwork
+from pgmpy.factors.discrete import TabularCPD
+from pgmpy.inference import VariableElimination
+
+
+# Step 1: Create Bayesian Network
+model = DiscreteBayesianNetwork([
+    ("ServerFailure", "ServerAlarm"),
+    ("PowerSurge", "ServerAlarm")
+])
+
+
+# Step 2: Probability of Server Failure
+cpd_failure = TabularCPD(
+    variable="ServerFailure",
+    variable_card=2,
+    values=[[0.98], [0.02]],
+    state_names={"ServerFailure": ["False", "True"]}
+)
+
+
+# Step 3: Probability of Power Surge
+cpd_power = TabularCPD(
+    variable="PowerSurge",
+    variable_card=2,
+    values=[[0.95], [0.05]],
+    state_names={"PowerSurge": ["False", "True"]}
+)
+
+
+# Step 4: P(ServerAlarm | ServerFailure, PowerSurge)
+cpd_alarm = TabularCPD(
+    variable="ServerAlarm",
+    variable_card=2,
+    values=[
+        [0.99, 0.70, 0.20, 0.05],
+        [0.01, 0.30, 0.80, 0.95]
+    ],
+    evidence=["ServerFailure", "PowerSurge"],
+    evidence_card=[2, 2],
+    state_names={
+        "ServerAlarm": ["False", "True"],
+        "ServerFailure": ["False", "True"],
+        "PowerSurge": ["False", "True"]
+    }
+)
+
+
+# Step 5: Add CPDs
+model.add_cpds(
+    cpd_failure,
+    cpd_power,
+    cpd_alarm
+)
+
+
+# Step 6: Check model
+print("Is Bayesian Network valid?", model.check_model())
+
+
+# Step 7: Perform inference
+inference = VariableElimination(model)
+
+
+result = inference.query(
+    variables=["ServerFailure"],
+    evidence={"ServerAlarm": "True"}
+)
+
+
+print("\nPosterior Probability:")
+print("P(ServerFailure | ServerAlarm=True)")
+print(result)
